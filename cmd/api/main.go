@@ -14,7 +14,23 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/joho/godotenv"
+
+	_ "pos-backend/docs"
+
+	httpSwagger "github.com/swaggo/http-swagger"
 )
+
+//	@title			POS Backend API
+//	@version		1.0
+//	@description	API untuk aplikasi Point of Sale.
+
+//	@host		localhost:8080
+//	@BasePath	/api/v1
+
+//	@securityDefinitions.apikey	BearerAuth
+//	@in							header
+//	@name						Authorization
+//	@description				Format: "Bearer {token}"
 
 func main() {
 	// Load .env file if present
@@ -110,6 +126,8 @@ func main() {
 		middleware.RequireAuth(secretKey)(
 			middleware.RequireBranchAccess(branchAccessRepo, middleware.BranchIDFromQuery("branch_id"))(
 				ticketHandler.GetTickets)))
+
+	mux.HandleFunc("/swagger/", httpSwagger.WrapHandler)
 
 	log.Printf("Server POS berjalan di port :%s...\n", port)
 	if err := http.ListenAndServe(":"+port, mux); err != nil {
