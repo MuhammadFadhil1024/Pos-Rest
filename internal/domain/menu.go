@@ -9,6 +9,7 @@ type ServiceMenu struct {
 	Price       float64 `json:"price"`
 	Description string  `json:"description"`
 	ImagePath   string  `json:"image_path"`
+	CategoryID  *int64  `json:"category_id,omitempty"`
 }
 
 type Menu struct {

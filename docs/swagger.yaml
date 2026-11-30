@@ -1,12 +1,21 @@
 basePath: /api/v1
 definitions:
-  handler.ErrorResponse:
+  handler.BranchResponse:
     properties:
-      message:
-        example: Invalid email or password
+      address:
+        example: ""
         type: string
-      status:
-        example: error
+      branch_id:
+        example: 1
+        type: integer
+      company_name:
+        example: ""
+        type: string
+      name:
+        example: Fadhil Store
+        type: string
+      slug:
+        example: fadhil-store
         type: string
     type: object
   handler.LoginRequest:
@@ -28,6 +37,88 @@ definitions:
         type: string
       token:
         example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiMTIzNDU2IiwiaWF0IjoxNjE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+        type: string
+    type: object
+  handler.PaymentResponse:
+    properties:
+      branch_id:
+        example: 1
+        type: integer
+      id:
+        example: 1
+        type: integer
+      name:
+        example: CASH
+        type: string
+      service_id:
+        example: 1
+        type: integer
+    type: object
+  handler.PreloadData:
+    properties:
+      branch:
+        $ref: '#/definitions/handler.BranchResponse'
+      menus:
+        items:
+          $ref: '#/definitions/handler.ServiceMenuResponse'
+        type: array
+      services:
+        items:
+          $ref: '#/definitions/handler.ServiceResponse'
+        type: array
+    type: object
+  handler.PreloadResponse:
+    properties:
+      data:
+        $ref: '#/definitions/handler.PreloadData'
+      status:
+        example: success
+        type: string
+    type: object
+  handler.ServiceMenuResponse:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      description:
+        example: Test
+        type: string
+      id:
+        example: 1
+        type: integer
+      image_path:
+        example: ""
+        type: string
+      name:
+        example: ProductA
+        type: string
+      price:
+        example: 20000
+        type: number
+      service_id:
+        example: 1
+        type: integer
+    type: object
+  handler.ServiceResponse:
+    properties:
+      icon:
+        example: TESTICON
+        type: string
+      id:
+        example: 1
+        type: integer
+      payments:
+        items:
+          $ref: '#/definitions/handler.PaymentResponse'
+        type: array
+      service_name:
+        example: GENERAL
+        type: string
+    type: object
+  internal_handler_http.ErrorResponse:
+    properties:
+      error:
+        example: ID not valid
         type: string
     type: object
 host: localhost:8080
@@ -60,14 +151,54 @@ paths:
         "400":
           description: Body is not valid JSON
           schema:
-            $ref: '#/definitions/handler.ErrorResponse'
+            $ref: '#/definitions/internal_handler_http.ErrorResponse'
         "401":
           description: Email or password is incorrect
           schema:
-            $ref: '#/definitions/handler.ErrorResponse'
+            $ref: '#/definitions/internal_handler_http.ErrorResponse'
       summary: Login user
       tags:
       - Auth
+  /preload/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get branch, services, and menus with category_id for a specific
+        branch
+      parameters:
+      - description: Branch ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.PreloadResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get preload data for branch
+      tags:
+      - Preload
 securityDefinitions:
   BearerAuth:
     description: 'Format: "Bearer {token}"'

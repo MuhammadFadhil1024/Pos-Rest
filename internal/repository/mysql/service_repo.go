@@ -66,12 +66,17 @@ func (r *serviceRespository) GetServiceMenu(ctx context.Context, branch_id int64
 	inClause := strings.Join(placeHolders, ",")
 
 	// Gunakan fmt.Sprintf untuk memasukkan "?, ?, ?" ke dalam klausa IN
+    // LEFT JOIN mm_category_menu untuk mendapatkan category_id (nullable)
+    // Gunakan MIN(cm.category_id) untuk mengambil category pertama jika menu punya multiple categories
     query := fmt.Sprintf(`SELECT m.id as menu_id, s.id as service_id, m.name as menu_name, 
-            m.price as price, m.description as description, m.image_path as image_path 
+            m.price as price, m.description as description, m.image_path as image_path,
+            MIN(cm.category_id) as category_id
             FROM menus m 
             JOIN mm_service_menu sm ON m.id = sm.menu_id
             JOIN services s on sm.service_id = s.id
-            WHERE m.branch_id = ? AND s.id IN (%s)`, inClause)
+            LEFT JOIN mm_category_menu cm ON m.id = cm.menu_id
+            WHERE m.branch_id = ? AND s.id IN (%s)
+            GROUP BY m.id, s.id, m.name, m.price, m.description, m.image_path`, inClause)
 	
 	args := []interface{}{branch_id}
 	args = append(args, servicesIds...)
@@ -89,13 +94,17 @@ func (r *serviceRespository) GetServiceMenu(ctx context.Context, branch_id int64
 	for rows.Next() {
 		var m domain.ServiceMenu
 		var nullImagePath sql.NullString
-		if err := rows.Scan(&m.ID, &m.ServiceId, &m.Name, &m.Price, &m.Description, &nullImagePath); err != nil {
+		var nullCategoryID sql.NullInt64
+		if err := rows.Scan(&m.ID, &m.ServiceId, &m.Name, &m.Price, &m.Description, &nullImagePath, &nullCategoryID); err != nil {
 			return nil,err
 		}
 		if nullImagePath.Valid {
 			m.ImagePath = nullImagePath.String
 		} else {
 			m.ImagePath = "" // Set string kosong jika di database NULL
+		}
+		if nullCategoryID.Valid {
+			m.CategoryID = &nullCategoryID.Int64
 		}
 		menus = append(menus, &m)
 	}

@@ -32,6 +32,25 @@ func (m *MockServiceTypeService) GetBranchServiceMenu(ctx context.Context, branc
 	return nil, nil
 }
 
+type MockBranchServicePreload struct {
+	GetUserBranchesFunc func(ctx context.Context, id int64) ([]*domain.Branch, error)
+	GetUserBranchFunc   func(ctx context.Context, branchId int64) (*domain.Branch, error)
+}
+
+func (m *MockBranchServicePreload) GetUserBranches(ctx context.Context, id int64) ([]*domain.Branch, error) {
+	if m.GetUserBranchesFunc != nil {
+		return m.GetUserBranchesFunc(ctx, id)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockBranchServicePreload) GetUserBranch(ctx context.Context, branchId int64) (*domain.Branch, error) {
+	if m.GetUserBranchFunc != nil {
+		return m.GetUserBranchFunc(ctx, branchId)
+	}
+	return nil, errors.New("not implemented")
+}
+
 type MockPaymentService struct {
 	GetServicePaymentsFunc func(ctx context.Context, id int64) ([]*domain.Payment, error)
 }
@@ -50,6 +69,7 @@ func TestPreloadHandler_GetPreloadData_Scenarios(t *testing.T) {
 		mockServices   func(ctx context.Context, id int64) ([]*domain.Service, error)
 		mockBranch     func(ctx context.Context, branchId int64) (*domain.Branch, error)
 		mockPayments   func(ctx context.Context, id int64) ([]*domain.Payment, error)
+		mockMenu       func(ctx context.Context, branch_id int64) ([]*domain.ServiceMenu, error)
 		expectedStatus int
 		assertBody     func(t *testing.T, bodyBytes []byte)
 	}{
@@ -60,10 +80,14 @@ func TestPreloadHandler_GetPreloadData_Scenarios(t *testing.T) {
 				return []*domain.Service{{ID: 1, Name: "Cashier", Icon: "cash", Payments: []*domain.Payment{{ID: 1, ServiceID: 1, BranchID: 1, Name: "CASH"}}}}, nil
 			},
 			mockBranch: func(ctx context.Context, branchId int64) (*domain.Branch, error) {
-				return &domain.Branch{ID: 1, Name: "Main Branch"}, nil
+				return &domain.Branch{ID: 1, Name: "Main Branch", Slug: "main-branch", CompanyName: "", Address: ""}, nil
 			},
 			mockPayments: func(ctx context.Context, id int64) ([]*domain.Payment, error) {
 				return []*domain.Payment{{ID: 1, ServiceID: 1, BranchID: 1, Name: "CASH"}}, nil
+			},
+			mockMenu: func(ctx context.Context, branch_id int64) ([]*domain.ServiceMenu, error) {
+				catID := int64(5)
+				return []*domain.ServiceMenu{{ID: 1, ServiceId: 1, Name: "Nasi Goreng", Price: 25000, Description: "Enak", ImagePath: "", CategoryID: &catID}}, nil
 			},
 			expectedStatus: http.StatusOK,
 			assertBody: func(t *testing.T, bodyBytes []byte) {
@@ -78,16 +102,60 @@ func TestPreloadHandler_GetPreloadData_Scenarios(t *testing.T) {
 				if !ok {
 					t.Fatalf("expected data object in response")
 				}
-				if data["branch"] == nil {
-					t.Errorf("expected branch data to be present")
+				// Check branch
+				branch, ok := data["branch"].(map[string]interface{})
+				if !ok || branch == nil {
+					t.Fatalf("expected branch data to be present")
 				}
+				if branch["branch_id"] != float64(1) {
+					t.Errorf("expected branch_id 1, got %v", branch["branch_id"])
+				}
+				if branch["name"] != "Main Branch" {
+					t.Errorf("expected branch name 'Main Branch', got %v", branch["name"])
+				}
+				// Check services
 				services, ok := data["services"].([]interface{})
 				if !ok || len(services) == 0 {
 					t.Fatalf("expected services slice in response")
 				}
 				svc := services[0].(map[string]interface{})
-				if svc["payments"] == nil {
-					t.Errorf("expected payments inside service to be present")
+				if svc["id"] != float64(1) {
+					t.Errorf("expected service id 1, got %v", svc["id"])
+				}
+				if svc["service_name"] != "Cashier" {
+					t.Errorf("expected service_name 'Cashier', got %v", svc["service_name"])
+				}
+				if svc["icon"] != "cash" {
+					t.Errorf("expected icon 'cash', got %v", svc["icon"])
+				}
+				payments, ok := svc["payments"].([]interface{})
+				if !ok || len(payments) == 0 {
+					t.Fatalf("expected payments inside service to be present")
+				}
+				payment := payments[0].(map[string]interface{})
+				if payment["name"] != "CASH" {
+					t.Errorf("expected payment name 'CASH', got %v", payment["name"])
+				}
+				// Check menus
+				menus, ok := data["menus"].([]interface{})
+				if !ok || len(menus) == 0 {
+					t.Fatalf("expected menus slice in response")
+				}
+				menu := menus[0].(map[string]interface{})
+				if menu["id"] != float64(1) {
+					t.Errorf("expected menu id 1, got %v", menu["id"])
+				}
+				if menu["service_id"] != float64(1) {
+					t.Errorf("expected menu service_id 1, got %v", menu["service_id"])
+				}
+				if menu["name"] != "Nasi Goreng" {
+					t.Errorf("expected menu name 'Nasi Goreng', got %v", menu["name"])
+				}
+				if menu["category_id"] == nil {
+					t.Errorf("expected category_id in menu to be present")
+				}
+				if menu["category_id"] != float64(5) {
+					t.Errorf("expected category_id to be 5, got %v", menu["category_id"])
 				}
 			},
 		},
@@ -97,6 +165,7 @@ func TestPreloadHandler_GetPreloadData_Scenarios(t *testing.T) {
 			mockServices:   nil,
 			mockBranch:     nil,
 			mockPayments:   nil,
+			mockMenu:       nil,
 			expectedStatus: http.StatusBadRequest,
 			assertBody: func(t *testing.T, bodyBytes []byte) {
 				var res map[string]interface{}
@@ -115,24 +184,34 @@ func TestPreloadHandler_GetPreloadData_Scenarios(t *testing.T) {
 				return nil, errors.New("service db error")
 			},
 			mockBranch: func(ctx context.Context, branchId int64) (*domain.Branch, error) {
-				return &domain.Branch{ID: 1, Name: "Main Branch"}, nil
+				return &domain.Branch{ID: 1, Name: "Main Branch", Slug: "main-branch", CompanyName: "", Address: ""}, nil
 			},
 			mockPayments: func(ctx context.Context, id int64) ([]*domain.Payment, error) {
 				return []*domain.Payment{}, nil
 			},
+			mockMenu:       nil,
 			expectedStatus: http.StatusInternalServerError,
-			assertBody:     nil,
+			assertBody: func(t *testing.T, bodyBytes []byte) {
+				var res map[string]interface{}
+				if err := json.Unmarshal(bodyBytes, &res); err != nil {
+					t.Fatalf("failed to unmarshal response: %v", err)
+				}
+				if res["error"] != "Internal server error" {
+					t.Errorf("expected error 'Internal server error', got %v", res["error"])
+				}
+			},
 		},
 	}
 
 	for _, tc := range scenarios {
 		t.Run(tc.name, func(t *testing.T) {
 			mockServiceType := &MockServiceTypeService{
-				GetBranchServicesFunc: tc.mockServices,
+				GetBranchServicesFunc:    tc.mockServices,
+				GetBranchServiceMenuFunc: tc.mockMenu,
 			}
-			mockBranch := &MockBranchService{
-				GetUserBranchFunc: tc.mockBranch,
-			}
+			mockBranch := &MockBranchServicePreload{
+						GetUserBranchFunc: tc.mockBranch,
+					}
 			mockPayment := &MockPaymentService{
 				GetServicePaymentsFunc: tc.mockPayments,
 			}

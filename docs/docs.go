@@ -50,13 +50,74 @@ const docTemplate = `{
                     "400": {
                         "description": "Body is not valid JSON",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorResponse"
+                            "$ref": "#/definitions/internal_handler_http.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Email or password is incorrect",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorResponse"
+                            "$ref": "#/definitions/internal_handler_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/preload/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get branch, services, and menus with category_id for a specific branch",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Preload"
+                ],
+                "summary": "Get preload data for branch",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Branch ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.PreloadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler_http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler_http.ErrorResponse"
                         }
                     }
                 }
@@ -64,16 +125,28 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "handler.ErrorResponse": {
+        "handler.BranchResponse": {
             "type": "object",
             "properties": {
-                "message": {
+                "address": {
                     "type": "string",
-                    "example": "Invalid email or password"
+                    "example": ""
                 },
-                "status": {
+                "branch_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "company_name": {
                     "type": "string",
-                    "example": "error"
+                    "example": ""
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Fadhil Store"
+                },
+                "slug": {
+                    "type": "string",
+                    "example": "fadhil-store"
                 }
             }
         },
@@ -104,6 +177,124 @@ const docTemplate = `{
                 "token": {
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiMTIzNDU2IiwiaWF0IjoxNjE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+                }
+            }
+        },
+        "handler.PaymentResponse": {
+            "type": "object",
+            "properties": {
+                "branch_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "name": {
+                    "type": "string",
+                    "example": "CASH"
+                },
+                "service_id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "handler.PreloadData": {
+            "type": "object",
+            "properties": {
+                "branch": {
+                    "$ref": "#/definitions/handler.BranchResponse"
+                },
+                "menus": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.ServiceMenuResponse"
+                    }
+                },
+                "services": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.ServiceResponse"
+                    }
+                }
+            }
+        },
+        "handler.PreloadResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/handler.PreloadData"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "success"
+                }
+            }
+        },
+        "handler.ServiceMenuResponse": {
+            "type": "object",
+            "properties": {
+                "category_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "description": {
+                    "type": "string",
+                    "example": "Test"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "image_path": {
+                    "type": "string",
+                    "example": ""
+                },
+                "name": {
+                    "type": "string",
+                    "example": "ProductA"
+                },
+                "price": {
+                    "type": "number",
+                    "example": 20000
+                },
+                "service_id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "handler.ServiceResponse": {
+            "type": "object",
+            "properties": {
+                "icon": {
+                    "type": "string",
+                    "example": "TESTICON"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "payments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.PaymentResponse"
+                    }
+                },
+                "service_name": {
+                    "type": "string",
+                    "example": "GENERAL"
+                }
+            }
+        },
+        "internal_handler_http.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "ID not valid"
                 }
             }
         }
