@@ -1,0 +1,77 @@
+basePath: /api/v1
+definitions:
+  handler.ErrorResponse:
+    properties:
+      message:
+        example: Invalid email or password
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.LoginRequest:
+    properties:
+      email:
+        example: john.doe@example.com
+        type: string
+      password:
+        example: password123
+        type: string
+    type: object
+  handler.LoginResponse:
+    properties:
+      message:
+        example: Success Login
+        type: string
+      status:
+        example: success
+        type: string
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiMTIzNDU2IiwiaWF0IjoxNjE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API untuk aplikasi Point of Sale.
+  title: POS Backend API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login user with email and password returns a JWT token
+      operationId: Auth
+      parameters:
+      - description: Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.LoginResponse'
+        "400":
+          description: Body is not valid JSON
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Email or password is incorrect
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Login user
+      tags:
+      - Auth
+securityDefinitions:
+  BearerAuth:
+    description: 'Format: "Bearer {token}"'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
