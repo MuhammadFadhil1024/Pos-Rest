@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"pos-backend/internal/domain"
 	"strconv"
+	dto "pos-backend/internal/handler/dto"
 )
 
 type preloadHandler struct {
@@ -31,10 +32,10 @@ func NewPreloadHandler(service domain.ServiceTypeService, branch domain.BranchSe
 // @Security BearerAuth
 // @Param id path int true "Branch ID"
 // @Success 200 {object} handler.PreloadResponse
-// @Failure 400 {object} handler.ErrorResponse
-// @Failure 403 {object} handler.ErrorResponse
-// @Failure 404 {object} handler.ErrorResponse
-// @Failure 500 {object} handler.ErrorResponse
+// @Failure 400 {object} handler.PreloadErrorResponse
+// @Failure 403 {object} handler.PreloadErrorResponse
+// @Failure 404 {object} handler.PreloadErrorResponse
+// @Failure 500 {object} handler.PreloadErrorResponse
 // @Router /preload/{id} [get]
 func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -45,7 +46,7 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(ErrorResponse{Error: "ID not valid"})
+		json.NewEncoder(w).Encode(dto.PreloadErrorResponse{Error: "ID not valid"})
 		return
 	}
 
@@ -53,7 +54,7 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		log.Print(err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(ErrorResponse{Error: "Internal server error"})
+		json.NewEncoder(w).Encode(dto.PreloadErrorResponse{Error: "Internal server error"})
 		return
 	}
 
@@ -61,7 +62,7 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		log.Print(err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(ErrorResponse{Error: "Branch not found or access denied"})
+		json.NewEncoder(w).Encode(dto.PreloadErrorResponse{Error: "Branch not found or access denied"})
 		return
 	}
 
@@ -69,23 +70,24 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		log.Print(err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(ErrorResponse{Error: "Internal server error"})
+		json.NewEncoder(w).Encode(dto.PreloadErrorResponse{Error: "Internal server error"})
 		return
 	}
 
+
 	// Convert domain structs to DTO structs
-	serviceResponses := make([]ServiceResponse, len(services))
+	serviceResponses := make([]dto.ServiceResponse, len(services))
 	for i, svc := range services {
-		paymentResponses := make([]PaymentResponse, len(svc.Payments))
+		paymentResponses := make([]dto.PaymentResponse, len(svc.Payments))
 		for j, p := range svc.Payments {
-			paymentResponses[j] = PaymentResponse{
+			paymentResponses[j] = dto.PaymentResponse{
 				ID:        p.ID,
 				ServiceID: p.ServiceID,
 				BranchID:  p.BranchID,
 				Name:      p.Name,
 			}
 		}
-		serviceResponses[i] = ServiceResponse{
+		serviceResponses[i] = dto.ServiceResponse{
 			ID:       svc.ID,
 			Name:     svc.Name,
 			Icon:     svc.Icon,
@@ -93,9 +95,9 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	menuResponses := make([]ServiceMenuResponse, len(menus))
+	menuResponses := make([]dto.ServiceMenuResponse, len(menus))
 	for i, m := range menus {
-		menuResponses[i] = ServiceMenuResponse{
+		menuResponses[i] = dto.ServiceMenuResponse{
 			ID:          m.ID,
 			ServiceID:   m.ServiceId,
 			Name:        m.Name,
@@ -106,7 +108,7 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	branchResponse := BranchResponse{
+	BranchResponse := dto.BranchResponse{
 		BranchID:    branch.ID,
 		Name:        branch.Name,
 		Slug:        branch.Slug,
@@ -114,10 +116,10 @@ func (h *preloadHandler) GetPreloadData(w http.ResponseWriter, r *http.Request) 
 		Address:     branch.Address,
 	}
 
-	response := PreloadResponse{
+	response := dto.PreloadResponse{
 		Status: "success",
-		Data: PreloadData{
-			Branch:   branchResponse,
+		Data: dto.PreloadData{
+			Branch:   BranchResponse,
 			Services: serviceResponses,
 			Menus:    menuResponses,
 		},

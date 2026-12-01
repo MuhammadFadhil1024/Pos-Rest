@@ -43,6 +43,6 @@ type ServiceMenuResponse struct {
 	CategoryID  *int64  `json:"category_id" example:"1"`
 }
 
-type ErrorResponse struct {
+type PreloadErrorResponse struct {
 	Error string `json:"error" example:"ID not valid"`
 }

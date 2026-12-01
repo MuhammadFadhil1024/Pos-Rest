@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"pos-backend/internal/domain"
 	"strings"
+	dto "pos-backend/internal/handler/dto"
 )
 
 type registrationHandler struct {
@@ -19,17 +20,21 @@ func NewRegistrationHandler(branchService domain.BranchService, userService doma
 	}
 }
 
+// RegisterUser godoc
+// @Summary Register new user and branch
+// @Description Register a new user with branch information
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body handler.RegisterRequest true "Registration data"
+// @Success 201 {object} handler.RegisterResponse
+// @Failure 400 {object} handler.RegisterErrorResponse "Invalid request payload or missing fields"
+// @Failure 500 {object} handler.RegisterErrorResponse "Internal server error"
+// @Router /auth/register [post]
 func (h *registrationHandler) RegisterUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	var req struct {
-		Name        string `json:"name"`
-		CompanyName string `json:"company_name"`
-		Email       string `json:"email"`
-		Password    string `json:"password"`
-		PhoneNumber string `json:"phone_number"`
-		Address     string `json:"address"`
-	}
+	var req dto.RegisterRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)

@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"pos-backend/internal/domain"
+	dto "pos-backend/internal/handler/dto"
 	"strconv"
 )
 
@@ -19,22 +20,20 @@ func NewTicketHandler(ticketService domain.TicketService) *ticketHandler {
 	}
 }
 
-type CreateTicketRequest struct {
-	BranchId int64 `json:"branch_id"`
-	ServiceId int64 `json:"service_id"`
-	UserId   int64 `json:"user_id"`
-	Items    []struct {
-		MenuId   int64 `json:"menu_id"`
-		Quantity int   `json:"quantity"`
-	} `json:"items"`
-	Payments []struct {
-		PaymentTypeId int64   `json:"payment_type_id"`
-		Amount        float64 `json:"amount"`
-	} `json:"payments"`
-}
-
+// CreateTicket godoc
+// @Summary Create new ticket
+// @Description Create a new ticket with items and payments
+// @Tags Tickets
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body handler.CreateTicketRequest true "Ticket data"
+// @Success 201 {object} handler.CreateTicketResponse
+// @Failure 400 {object} handler.CreateTicketErrorResponse "Invalid request payload"
+// @Failure 500 {object} handler.CreateTicketErrorResponse "Internal server error"
+// @Router /tickets [post]
 func (h *ticketHandler) CreateTicket(w http.ResponseWriter, r *http.Request) {
-	var req CreateTicketRequest
+	var req dto.CreateTicketRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return

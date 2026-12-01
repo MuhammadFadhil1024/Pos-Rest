@@ -18,6 +18,67 @@ definitions:
         example: fadhil-store
         type: string
     type: object
+  handler.CreateTicketErrorResponse:
+    properties:
+      error:
+        example: Invalid request payload
+        type: string
+    type: object
+  handler.CreateTicketItem:
+    properties:
+      menu_id:
+        example: 1
+        type: integer
+      quantity:
+        example: 2
+        type: integer
+    type: object
+  handler.CreateTicketPayment:
+    properties:
+      amount:
+        example: 50000
+        type: number
+      payment_type_id:
+        example: 1
+        type: integer
+    type: object
+  handler.CreateTicketRequest:
+    properties:
+      branch_id:
+        example: 1
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/handler.CreateTicketItem'
+        type: array
+      payments:
+        items:
+          $ref: '#/definitions/handler.CreateTicketPayment'
+        type: array
+      service_id:
+        example: 2
+        type: integer
+      user_id:
+        example: 1
+        type: integer
+    type: object
+  handler.CreateTicketResponse:
+    properties:
+      data:
+        $ref: '#/definitions/handler.TicketResponse'
+      status:
+        example: success
+        type: string
+    type: object
+  handler.ErrorResponse:
+    properties:
+      message:
+        example: Invalid email or password
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
   handler.LoginRequest:
     properties:
       email:
@@ -67,10 +128,82 @@ definitions:
           $ref: '#/definitions/handler.ServiceResponse'
         type: array
     type: object
+  handler.PreloadErrorResponse:
+    properties:
+      error:
+        example: ID not valid
+        type: string
+    type: object
   handler.PreloadResponse:
     properties:
       data:
         $ref: '#/definitions/handler.PreloadData'
+      status:
+        example: success
+        type: string
+    type: object
+  handler.RegisterBranchResponse:
+    properties:
+      address:
+        example: Jl. Merdeka No. 1
+        type: string
+      branch_id:
+        example: 2
+        type: integer
+      company_name:
+        example: PT Maju Jaya
+        type: string
+      name:
+        example: Branch Pusat
+        type: string
+      slug:
+        example: branch-pusat
+        type: string
+    type: object
+  handler.RegisterData:
+    properties:
+      branch:
+        $ref: '#/definitions/handler.RegisterBranchResponse'
+      user:
+        $ref: '#/definitions/handler.UserResponse'
+    type: object
+  handler.RegisterErrorResponse:
+    properties:
+      message:
+        example: Invalid request payload
+        type: string
+      status:
+        example: error
+        type: string
+    type: object
+  handler.RegisterRequest:
+    properties:
+      address:
+        example: Jl. Merdeka No. 1
+        type: string
+      company_name:
+        example: PT Maju Jaya
+        type: string
+      email:
+        example: owner@example.com
+        type: string
+      name:
+        example: Branch Pusat
+        type: string
+      password:
+        example: secret123
+        type: string
+      phone_number:
+        example: "08123456789"
+        type: string
+    type: object
+  handler.RegisterResponse:
+    properties:
+      data:
+        $ref: '#/definitions/handler.RegisterData'
+      message:
+        example: Success Register
+        type: string
       status:
         example: success
         type: string
@@ -115,10 +248,43 @@ definitions:
         example: GENERAL
         type: string
     type: object
-  internal_handler_http.ErrorResponse:
+  handler.TicketResponse:
     properties:
-      error:
-        example: ID not valid
+      branch_id:
+        example: 1
+        type: integer
+      id:
+        example: 1
+        type: integer
+      service_id:
+        example: 2
+        type: integer
+      status:
+        example: PENDING
+        type: string
+      ticket_number:
+        example: TKT-1-001
+        type: string
+      total_amount:
+        example: 50000
+        type: number
+      user_id:
+        example: 1
+        type: integer
+    type: object
+  handler.UserResponse:
+    properties:
+      email:
+        example: owner@example.com
+        type: string
+      id:
+        example: 1
+        type: integer
+      phone_number:
+        example: "08123456789"
+        type: string
+      role:
+        example: admin
         type: string
     type: object
 host: localhost:8080
@@ -151,12 +317,42 @@ paths:
         "400":
           description: Body is not valid JSON
           schema:
-            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+            $ref: '#/definitions/handler.ErrorResponse'
         "401":
           description: Email or password is incorrect
           schema:
-            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+            $ref: '#/definitions/handler.ErrorResponse'
       summary: Login user
+      tags:
+      - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user with branch information
+      parameters:
+      - description: Registration data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.RegisterResponse'
+        "400":
+          description: Invalid request payload or missing fields
+          schema:
+            $ref: '#/definitions/handler.RegisterErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.RegisterErrorResponse'
+      summary: Register new user and branch
       tags:
       - Auth
   /preload/{id}:
@@ -181,24 +377,56 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+            $ref: '#/definitions/handler.PreloadErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+            $ref: '#/definitions/handler.PreloadErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+            $ref: '#/definitions/handler.PreloadErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/internal_handler_http.ErrorResponse'
+            $ref: '#/definitions/handler.PreloadErrorResponse'
       security:
       - BearerAuth: []
       summary: Get preload data for branch
       tags:
       - Preload
+  /tickets:
+    post:
+      consumes:
+      - application/json
+      description: Create a new ticket with items and payments
+      parameters:
+      - description: Ticket data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateTicketRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.CreateTicketResponse'
+        "400":
+          description: Invalid request payload
+          schema:
+            $ref: '#/definitions/handler.CreateTicketErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/handler.CreateTicketErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create new ticket
+      tags:
+      - Tickets
 securityDefinitions:
   BearerAuth:
     description: 'Format: "Bearer {token}"'
